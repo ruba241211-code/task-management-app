@@ -1,0 +1,375 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+
+    <title>Task Management App</title>
+
+    <link rel="stylesheet" href="style.css">
+</head>
+
+<body>
+
+    <div class="container">
+
+        <div class="header">
+            <h1>Task Management App</h1>
+            <p>Manage your tasks easily</p>
+
+            <button onclick="logout()">Logout</button>
+        </div>
+
+
+        <div class="task-form">
+
+            <input
+                type="text"
+                id="taskInput"
+                placeholder="Enter a task"
+            >
+
+            <button onclick="addTask()">
+                Add Task
+            </button>
+
+        </div>
+
+
+        <div class="task-section">
+
+            <h2>My Tasks</h2>
+
+            <ul id="taskList"></ul>
+
+        </div>
+
+    </div>
+
+
+    <script>
+
+        // =========================
+        // CHECK LOGIN
+        // =========================
+
+        const token = localStorage.getItem("token");
+
+        if (!token) {
+            window.location.href = "/login.html";
+        }
+
+
+        // =========================
+        // LOAD TASKS
+        // =========================
+
+        loadTasks();
+
+
+        // =========================
+        // ADD TASK
+        // =========================
+
+        async function addTask() {
+
+            const input =
+                document.getElementById("taskInput");
+
+            const title = input.value.trim();
+
+            if (title === "") {
+                alert("Please enter a task");
+                return;
+            }
+
+            const response = await fetch("/api/tasks", {
+
+                method: "POST",
+
+                headers: {
+                    "Content-Type": "application/json"
+                },
+
+                body: JSON.stringify({
+                    title: title
+                })
+
+            });
+
+            if (response.ok) {
+
+                input.value = "";
+
+                loadTasks();
+
+            }
+
+        }
+
+
+        // =========================
+        // LOAD TASKS
+        // =========================
+
+        async function loadTasks() {
+
+            const response =
+                await fetch("/api/tasks");
+
+            const tasks =
+                await response.json();
+
+            const list =
+                document.getElementById("taskList");
+
+            list.innerHTML = "";
+
+
+            tasks.forEach(task => {
+
+                const li =
+                    document.createElement("li");
+
+
+                // Task name
+
+                const taskName =
+                    document.createElement("span");
+
+                taskName.className = "task-name";
+
+                taskName.textContent =
+                    task.title;
+
+
+                if (task.completed) {
+
+                    taskName.style.textDecoration =
+                        "line-through";
+
+                }
+
+
+                // =========================
+                // EDIT BUTTON
+                // =========================
+
+                const editButton =
+                    document.createElement("button");
+
+                editButton.textContent =
+                    "Edit";
+
+                editButton.className =
+                    "complete-btn";
+
+                editButton.onclick = function () {
+
+                    const newTitle =
+                        prompt(
+                            "Edit your task:",
+                            task.title
+                        );
+
+                    if (
+                        newTitle === null ||
+                        newTitle.trim() === ""
+                    ) {
+                        return;
+                    }
+
+                    editTask(
+                        task._id,
+                        newTitle.trim(),
+                        task.completed
+                    );
+
+                };
+
+
+                // =========================
+                // COMPLETE BUTTON
+                // =========================
+
+                const completeButton =
+                    document.createElement("button");
+
+                completeButton.textContent =
+                    task.completed
+                        ? "Undo"
+                        : "Complete";
+
+                completeButton.className =
+                    "complete-btn";
+
+
+                completeButton.onclick = function () {
+
+                    updateTask(
+                        task._id,
+                        task.title,
+                        !task.completed
+                    );
+
+                };
+
+
+                // =========================
+                // DELETE BUTTON
+                // =========================
+
+                const deleteButton =
+                    document.createElement("button");
+
+                deleteButton.textContent =
+                    "Delete";
+
+                deleteButton.className =
+                    "delete-btn";
+
+
+                deleteButton.onclick = function () {
+
+                    deleteTask(task._id);
+
+                };
+
+
+                // Add elements
+
+                li.appendChild(taskName);
+
+                li.appendChild(editButton);
+
+                li.appendChild(completeButton);
+
+                li.appendChild(deleteButton);
+
+                list.appendChild(li);
+
+            });
+
+        }
+
+
+        // =========================
+        // EDIT TASK
+        // =========================
+
+        async function editTask(
+            id,
+            newTitle,
+            completed
+        ) {
+
+            const response =
+                await fetch(`/api/tasks/${id}`, {
+
+                    method: "PUT",
+
+                    headers: {
+                        "Content-Type": "application/json"
+                    },
+
+                    body: JSON.stringify({
+
+                        title: newTitle,
+
+                        completed: completed
+
+                    })
+
+                });
+
+
+            if (response.ok) {
+
+                loadTasks();
+
+            }
+
+        }
+
+
+        // =========================
+        // UPDATE TASK
+        // =========================
+
+        async function updateTask(
+            id,
+            title,
+            completed
+        ) {
+
+            const response =
+                await fetch(`/api/tasks/${id}`, {
+
+                    method: "PUT",
+
+                    headers: {
+                        "Content-Type": "application/json"
+                    },
+
+                    body: JSON.stringify({
+
+                        title: title,
+
+                        completed: completed
+
+                    })
+
+                });
+
+
+            if (response.ok) {
+
+                loadTasks();
+
+            }
+
+        }
+
+
+        // =========================
+        // DELETE TASK
+        // =========================
+
+        async function deleteTask(id) {
+
+            const response =
+                await fetch(`/api/tasks/${id}`, {
+
+                    method: "DELETE"
+
+                });
+
+
+            if (response.ok) {
+
+                loadTasks();
+
+            }
+
+        }
+
+
+        // =========================
+        // LOGOUT
+        // =========================
+
+        function logout() {
+
+            localStorage.removeItem("token");
+
+            window.location.href =
+                "/login.html";
+
+        }
+
+    </script>
+
+</body>
+
+</html>
